@@ -1,0 +1,56 @@
+# =====================================================================
+# Secrets & Environment Variables (STRICTLY EXCLUDED FROM REPOSITORY)
+# =====================================================================
+.env
+*.env
+.env.local
+.env.development
+.env.production
+.env.staging
+.env.*.local
+*.key
+*.pem
+*.secret
+*.credentials
+
+# =====================================================================
+# Python & Bytecode Artifacts
+# =====================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# =====================================================================
+# Virtual Environments
+# =====================================================================
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# =====================================================================
+# Temporary Files & Logs
+# =====================================================================
+*.log
+*.sqlite3
+*.tmp
+*.bak
+*.swp
+
+# =====================================================================
+# OS & IDE Metadata
+# =====================================================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace

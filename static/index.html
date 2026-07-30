@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dukaan Dost - AI Assistant</title>
+<!-- Preconnect to external origins for faster DNS+TLS -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://cdn.tailwindcss.com"/>
+<!-- Inter font — non-blocking -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/></noscript>
+<!-- Material Symbols — non-blocking (icons appear after paint, not before) -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/></noscript>
+<!-- Tailwind config MUST be set before CDN loads -->
+<script>
+window.tailwind = window.tailwind || {};
+tailwind = {
+  config: {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "secondary-container": "#d9e6da",
+          "secondary-fixed-dim": "#bdcabe",
+          "surface-bright": "#f9f9fc",
+          "surface-container-low": "#f3f3f6",
+          "surface-container-high": "#e8e8ea",
+          "surface-container": "#eeeef0",
+          "outline": "#6e7a6f",
+          "outline-variant": "#bdcabd",
+          "surface": "#f9f9fc",
+          "on-surface": "#1a1c1e",
+          "on-surface-variant": "#3e4a40",
+          "primary": "#006a3a",
+          "on-primary": "#ffffff",
+          "on-primary-fixed-variant": "#00522b",
+          "tertiary": "#9f3846",
+          "inverse-surface": "#2f3133",
+          "inverse-on-surface": "#f0f0f3",
+          "on-secondary-container": "#5b675e",
+        },
+        fontFamily: { sans: ["Inter", "sans-serif"] }
+      }
+    }
+  }
+};
+</script>
+<script src="https://cdn.tailwindcss.com" defer></script>
+<!-- Chart.js loaded lazily on demand — see loadChartJs() below -->
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #f9f9fc; color: #1a1c1e; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+
+  /* Sidebar nav */
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 8px; font-size: 14px; color: #3e4a40; cursor: pointer; transition: background 0.15s; text-align: left; background: none; border: none; width: 100%; }
+  .nav-item:hover { background: #bdcabe; }
+  .nav-item.active { background: #d9e6da; color: #5b675e; font-weight: 700; }
+
+  /* Tabs */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Language/tone toggle buttons */
+  .lang-btn { padding: 8px 16px; border-radius: 9999px; font-size: 14px; cursor: pointer; transition: all 0.15s; background: #e8e8ea; color: #3e4a40; border: 1px solid transparent; }
+  .lang-btn.active { background: #d9e6da; color: #006a3a; font-weight: 700; border-color: rgba(0,106,58,0.25); }
+  .lang-btn:hover:not(.active) { background: #bdcabe; }
+
+  /* Inputs */
+  input[type="text"], input[type="number"], textarea {
+    width: 100%; padding: 20px !important; border-radius: 8px; background: #f3f3f6;
+    border: 1px solid #bdcabd; font-size: 13px; font-family: inherit; color: #1a1c1e;
+    transition: border-color 0.15s, box-shadow 0.15s; line-height: 1.6;
+    vertical-align: top;
+  }
+  input[type="text"], input[type="number"] { padding: 14px 20px !important; }
+  input:focus, textarea:focus { outline: none; border-color: #006a3a; box-shadow: 0 0 0 1px #006a3a; }
+  textarea { resize: none; }
+  #sup-request { height: 192px; }
+  ::placeholder { color: rgba(62,74,64,0.45); font-size: 12px; }
+
+  /* Primary button */
+  .btn-primary {
+    width: 100%; height: 56px; background: #006a3a; color: #fff; border: none;
+    border-radius: 12px; font-size: 14px; font-weight: 700; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { box-shadow: 0 4px 16px rgba(0,106,58,0.3); }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+
+  /* Result card */
+  .result-card { background: #fff; border-radius: 12px; border: 1px solid rgba(189,202,189,0.4); overflow: hidden; }
+  .result-header { padding: 12px 20px; border-bottom: 1px solid #bdcabd; display: flex; justify-content: space-between; align-items: center; background: #f9f9fc; }
+  .result-body { padding: 20px; font-size: 13px; line-height: 1.65; color: #1a1c1e; min-height: 200px; white-space: pre-wrap; word-break: break-word; }
+  .result-body.placeholder { color: rgba(62,74,64,0.45); font-style: italic; font-size: 13px; }
+  .result-dot { width: 8px; height: 8px; border-radius: 50%; background: #006a3a; animation: pulse 2s infinite; display: inline-block; margin-right: 6px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* Icon button */
+  .icon-btn { padding: 8px; background: none; border: none; cursor: pointer; color: #3e4a40; border-radius: 6px; transition: color 0.15s; display: flex; align-items: center; }
+  .icon-btn:hover { color: #006a3a; }
+
+  /* Card */
+  .card { background: #fff; border-radius: 12px; border: 1px solid rgba(189,202,189,0.4); padding: 24px; }
+
+  /* Info tip */
+  .info-tip { padding: 16px; background: rgba(0,106,58,0.05); border: 1px solid rgba(0,106,58,0.12); border-radius: 12px; display: flex; gap: 12px; }
+
+  /* Spinner */
+  .spinner { display: none; width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading .spinner { display: inline-block; }
+  .loading .btn-text { display: none; }
+  .loading .btn-icon { display: none; }
+
+  /* Copy bottom bar */
+  .copy-bar { padding: 12px 16px; background: #f3f3f6; border-top: 1px solid #bdcabd; }
+  .copy-bar-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px; background: #fff; border: 1px solid #bdcabd; border-radius: 8px; font-size: 14px; font-weight: 600; color: #006a3a; cursor: pointer; transition: background 0.15s; font-family: inherit; }
+  .copy-bar-btn:hover { background: rgba(0,106,58,0.05); }
+
+  /* Metric card */
+  .metric-card { background: #fff; border-radius: 12px; border: 1px solid rgba(189,202,189,0.4); padding: 16px; }
+  .metric-label { font-size: 12px; color: #3e4a40; margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 700; color: #006a3a; }
+
+  /* Example chips */
+  .chip { padding: 4px 12px; background: #e8e8ea; border-radius: 9999px; font-size: 12px; cursor: pointer; border: none; transition: background 0.15s; font-family: inherit; color: #1a1c1e; }
+  .chip:hover { background: #bdcabe; }
+
+  /* Drop zone */
+  .drop-zone { border: 2px dashed #bdcabd; border-radius: 12px; padding: 32px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .drop-zone:hover { border-color: #006a3a; background: rgba(0,106,58,0.03); }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%); background: #2f3133; color: #f0f0f3; padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 9999; white-space: nowrap; }
+
+  /* Mic button */
+  .mic-btn { width: 80px; height: 80px; border-radius: 50%; background: #006a3a; color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .mic-btn:hover { box-shadow: 0 4px 16px rgba(0,106,58,0.4); }
+  .mic-btn.recording { background: #ba1a1a; animation: mic-pulse 1s infinite; }
+  @keyframes mic-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(186,26,26,0.4)} 50%{box-shadow:0 0 0 12px rgba(186,26,26,0)} }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #bdcabd; border-radius: 3px; }
+
+  /* Mobile nav active */
+  .mob-nav.active .material-symbols-outlined { color: #006a3a; }
+  .mob-nav { background: none; border: none; cursor: pointer; }
+
+  /* Responsive layout — no Tailwind needed */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 768px) {
+    .two-col { display: flex; flex-direction: column; gap: 20px; }
+    aside { display: none !important; }
+    main { margin-left: 0 !important; padding: 16px 16px 80px !important; }
+    .dash-grid { grid-template-columns: 1fr 1fr !important; }
+  }
+  @media (min-width: 769px) {
+    nav.mobile-nav { display: none !important; }
+    main { margin-left: 256px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Desktop Sidebar -->
+<aside style="position:fixed;left:0;top:0;width:256px;height:100vh;background:#f9f9fc;border-right:1px solid #bdcabd;display:flex;flex-direction:column;padding:24px 16px;z-index:40">
+  <div style="margin-bottom:32px;padding:0 4px">
+    <div style="font-size:20px;font-weight:700;color:#006a3a">Dukaan Dost</div>
+    <div style="font-size:13px;color:#3e4a40;margin-top:2px">AI Assistant</div>
+  </div>
+  <nav style="flex:1;display:flex;flex-direction:column;gap:4px" id="sidebar-nav">
+    <button class="nav-item" data-tab="dashboard"><span class="material-symbols-outlined" style="font-size:20px">dashboard</span>Dashboard</button>
+    <button class="nav-item" data-tab="whatsapp"><span class="material-symbols-outlined" style="font-size:20px">chat</span>WhatsApp Bot</button>
+    <button class="nav-item" data-tab="supplier"><span class="material-symbols-outlined" style="font-size:20px">groups</span>Supplier Chat</button>
+    <button class="nav-item" data-tab="profit"><span class="material-symbols-outlined" style="font-size:20px">calculate</span>Profit Calc</button>
+    <button class="nav-item" data-tab="health"><span class="material-symbols-outlined" style="font-size:20px">monitor_heart</span>Shop Doctor</button>
+    <button class="nav-item" data-tab="invoice"><span class="material-symbols-outlined" style="font-size:20px">receipt_long</span>Invoices</button>
+    <button class="nav-item" data-tab="inventory"><span class="material-symbols-outlined" style="font-size:20px">inventory_2</span>Inventory</button>
+    <button class="nav-item" data-tab="voice"><span class="material-symbols-outlined" style="font-size:20px">mic</span>Voice Assistant</button>
+    <button class="nav-item" data-tab="udhaar"><span class="material-symbols-outlined" style="font-size:20px">account_balance_wallet</span>Udhaar Tracker</button>
+    <button class="nav-item" data-tab="product-desc"><span class="material-symbols-outlined" style="font-size:20px">campaign</span>Product Ad</button>
+  </nav>
+  <div style="border-top:1px solid #bdcabd;padding-top:16px">
+    <div id="sidebar-user" style="display:none;padding:8px 16px;margin-bottom:8px">
+      <div style="font-size:13px;font-weight:700;color:#1a1c1e" id="sidebar-name"></div>
+      <div style="font-size:12px;color:#3e4a40" id="sidebar-shop"></div>
+    </div>
+    <button class="nav-item" onclick="showOnboarding()"><span class="material-symbols-outlined" style="font-size:20px">settings</span>Settings</button>
+  </div>
+</aside>
+
+<!-- Mobile Bottom Nav -->
+<nav class="mobile-nav" style="position:fixed;bottom:0;left:0;width:100%;background:#f9f9fc;border-top:1px solid #bdcabd;display:flex;justify-content:space-around;padding:10px 8px;z-index:50">
+  <button class="mob-nav" data-tab="whatsapp" style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:#3e4a40;gap:2px"><span class="material-symbols-outlined" style="font-size:20px">chat</span>WhatsApp</button>
+  <button class="mob-nav" data-tab="supplier" style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:#3e4a40;gap:2px"><span class="material-symbols-outlined" style="font-size:20px">groups</span>Supplier</button>
+  <button class="mob-nav" data-tab="profit" style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:#3e4a40;gap:2px"><span class="material-symbols-outlined" style="font-size:20px">calculate</span>Profit</button>
+  <button class="mob-nav" data-tab="invoice" style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:#3e4a40;gap:2px"><span class="material-symbols-outlined" style="font-size:20px">receipt_long</span>Invoice</button>
+  <button class="mob-nav" data-tab="dashboard" style="display:flex;flex-direction:column;align-items:center;font-size:11px;color:#3e4a40;gap:2px"><span class="material-symbols-outlined" style="font-size:20px">dashboard</span>More</button>
+</nav>
+
+<!-- Main Content -->
+<main style="padding:32px 32px 80px;max-width:900px;margin:0 auto">
+
+  <!-- ── WhatsApp Bot ── -->
+  <div class="tab-content active" id="tab-whatsapp">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700;color:#1a1c1e">WhatsApp Reply Generator</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Customer ke message ka instant professional reply banao.</p>
+    </header>
+    <div class="two-col">
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Customer ka message</label>
+          <textarea id="wa-message" rows="5" placeholder="e.g. Delivery kab hogi?"></textarea>
+          <div style="margin-top:16px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Tone</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px" id="wa-tone-group">
+              <button class="lang-btn active" data-value="Friendly">Friendly</button>
+              <button class="lang-btn" data-value="Formal">Formal</button>
+              <button class="lang-btn" data-value="Casual">Casual</button>
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Language</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px" id="wa-lang-group">
+              <button class="lang-btn active" data-value="Roman Urdu">Roman Urdu</button>
+              <button class="lang-btn" data-value="Urdu">Urdu</button>
+              <button class="lang-btn" data-value="English">English</button>
+            </div>
+          </div>
+          <button id="wa-btn" onclick="submitWhatsapp()" class="btn-primary" style="margin-top:24px">
+            <span class="material-symbols-outlined btn-icon" style="font-size:20px">auto_awesome</span>
+            <span class="btn-text">Reply Generate Karein</span>
+            <div class="spinner"></div>
+          </button>
+        </div>
+        <div class="info-tip">
+          <span class="material-symbols-outlined" style="font-size:20px;color:#006a3a;font-variation-settings:'FILL' 1">info</span>
+          <div><p style="font-size:13px;font-weight:700;color:#00522b">Pro Tip</p><p style="font-size:12px;color:#3e4a40;margin-top:2px">Customer ke exact message copy karo for best results.</p></div>
+        </div>
+      </div>
+      <div class="result-card" style="min-height:400px;display:flex;flex-direction:column">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Generated Result</span>
+          <button class="icon-btn" onclick="copyResult('wa-result')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+        </div>
+        <div id="wa-result" class="result-body placeholder" style="flex:1">Yahan aapka reply ayega...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Supplier Chat ── -->
+  <div class="tab-content" id="tab-supplier">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700">Supplier Message Generator</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Craft professional procurement messages in seconds.</p>
+    </header>
+    <div class="two-col">
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Supplier ko kya chahiye?</label>
+          <textarea id="sup-request" placeholder="Misaal ke taur par: Mujhe 10 peti cooking oil aur 5 bori cheeni chahiye, rate kya hain?"></textarea>
+          <div style="margin-top:16px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Zaban Muntakhib Karein (Language)</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px" id="sup-lang-group">
+              <button class="lang-btn active" data-value="Roman Urdu">Roman Urdu</button>
+              <button class="lang-btn" data-value="Urdu">Urdu</button>
+              <button class="lang-btn" data-value="English">English</button>
+            </div>
+          </div>
+          <button id="sup-btn" onclick="submitSupplier()" class="btn-primary" style="margin-top:24px">
+            <span class="material-symbols-outlined btn-icon" style="font-size:20px">auto_awesome</span>
+            <span class="btn-text">Message Banao</span>
+            <div class="spinner"></div>
+          </button>
+        </div>
+        <div class="info-tip">
+          <span class="material-symbols-outlined" style="font-size:20px;color:#006a3a;font-variation-settings:'FILL' 1">info</span>
+          <div><p style="font-size:13px;font-weight:700;color:#00522b">Pro Tip</p><p style="font-size:12px;color:#3e4a40;margin-top:2px">Adding specific quantities and deadlines helps the AI generate more precise professional messages.</p></div>
+        </div>
+      </div>
+      <div class="result-card" style="min-height:500px;display:flex;flex-direction:column">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Generated Result</span>
+          <button class="icon-btn" onclick="copyResult('sup-result')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+        </div>
+        <div id="sup-result" class="result-body placeholder" style="flex:1">Yahan supplier message ayega...</div>
+        <div class="copy-bar"><button class="copy-bar-btn" onclick="copyResult('sup-result')"><span class="material-symbols-outlined" style="font-size:18px">content_copy</span>Copy to Clipboard</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Profit Calculator ── -->
+  <div class="tab-content" id="tab-profit">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700">Profit Calculator</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Cost aur selling price daal ke turant profit check karo.</p>
+    </header>
+    <div class="two-col">
+      <div class="card">
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Cost Price (Rs.)</label>
+        <input id="profit-cost" type="number" min="0" value="0"/>
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;margin-top:16px">Selling Price (Rs.)</label>
+        <input id="profit-selling" type="number" min="0" value="0"/>
+        <div style="margin-top:16px">
+          <p style="font-size:12px;color:#3e4a40;margin-bottom:8px;font-weight:600">Examples:</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="chip" onclick="setProfit(80,120)">80 → 120</button>
+            <button class="chip" onclick="setProfit(150,200)">150 → 200</button>
+            <button class="chip" onclick="setProfit(500,650)">500 → 650</button>
+          </div>
+        </div>
+        <button id="profit-btn" onclick="submitProfit()" class="btn-primary" style="margin-top:24px">
+          <span class="material-symbols-outlined btn-icon" style="font-size:20px">calculate</span>
+          <span class="btn-text">Calculate</span>
+          <div class="spinner"></div>
+        </button>
+      </div>
+      <div class="result-card" style="min-height:280px;display:flex;flex-direction:column">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Result</span>
+          <button class="icon-btn" onclick="copyResult('profit-result')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+        </div>
+        <div id="profit-result" class="result-body placeholder" style="flex:1">Cost aur selling price daal ke calculate karein...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Shop Doctor ── -->
+  <div class="tab-content" id="tab-health">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700">Shop Doctor</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">AI business health analysis aur recommendations.</p>
+    </header>
+    <div class="two-col">
+      <div class="card">
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Monthly Revenue (Rs.)</label>
+        <input id="health-revenue" type="number" min="0" value="150000"/>
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;margin-top:16px">Monthly Profit (Rs.)</label>
+        <input id="health-profit" type="number" min="0" value="18000"/>
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;margin-top:16px">Biggest Business Problem</label>
+        <textarea id="health-problem" rows="3" placeholder="e.g. Milk sales are dropping"></textarea>
+        <button id="health-btn" onclick="submitHealth()" class="btn-primary" style="margin-top:24px">
+          <span class="material-symbols-outlined btn-icon" style="font-size:20px">monitor_heart</span>
+          <span class="btn-text">Analyze Business</span>
+          <div class="spinner"></div>
+        </button>
+      </div>
+      <div class="result-card" style="min-height:380px;display:flex;flex-direction:column">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Business Analysis</span>
+          <button class="icon-btn" onclick="copyResult('health-result')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+        </div>
+        <div id="health-result" class="result-body placeholder" style="flex:1">Revenue aur profit daal ke analyze karein...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Invoice Maker ── -->
+  <div class="tab-content" id="tab-invoice">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700">Invoice Maker</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Instant professional invoice banao seconds mein.</p>
+    </header>
+    <div class="two-col">
+      <div class="card">
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Customer ka naam</label>
+        <input id="inv-name" type="text" placeholder="e.g. Ali"/>
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;margin-top:16px">Items (qty item price)</label>
+        <div class="textarea-wrap"><textarea id="inv-items" rows="4" placeholder="e.g. 2 bread 120, 1 milk 220"></textarea></div>
+        <div style="margin-top:16px">
+          <p style="font-size:12px;color:#3e4a40;margin-bottom:8px;font-weight:600">Examples:</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="chip" onclick="setInvoice('Ali','2 bread 120, 1 milk 220')">Ali — bread &amp; milk</button>
+            <button class="chip" onclick="setInvoice('Sara','5 rice 180, 2 oil 350')">Sara — rice &amp; oil</button>
+          </div>
+        </div>
+        <button id="inv-btn" onclick="submitInvoice()" class="btn-primary" style="margin-top:24px">
+          <span class="material-symbols-outlined btn-icon" style="font-size:20px">receipt_long</span>
+          <span class="btn-text">Invoice Banao</span>
+          <div class="spinner"></div>
+        </button>
+      </div>
+      <div class="result-card" style="min-height:380px;display:flex;flex-direction:column">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Invoice</span>
+          <button class="icon-btn" onclick="copyResult('inv-result')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+        </div>
+        <div id="inv-result" class="result-body placeholder" style="flex:1;font-family:monospace">Items daal ke invoice generate karein...</div>
+        <div class="copy-bar" style="display:flex;gap:8px">
+          <button class="copy-bar-btn" onclick="copyResult('inv-result')" style="flex:1"><span class="material-symbols-outlined" style="font-size:18px">content_copy</span>Copy</button>
+          <button class="copy-bar-btn" onclick="exportPDF('inv-result','Invoice')" style="flex:1;color:#9f3846;border-color:#9f3846"><span class="material-symbols-outlined" style="font-size:18px">picture_as_pdf</span>Export PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Inventory Scanner ── -->
+  <div class="tab-content" id="tab-inventory">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700">Inventory Scanner</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Shelf ki photo upload karo — AI stock report banayega.</p>
+    </header>
+    <div class="two-col">
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <label style="font-size:14px;font-weight:600;display:block;margin-bottom:12px">Shelf/Stock ki photo upload karein</label>
+          <div class="drop-zone" id="inv-drop-zone" onclick="document.getElementById('inv-file').click()">
+            <span class="material-symbols-outlined" style="font-size:40px;color:rgba(62,74,64,0.4);display:block;margin-bottom:8px">add_photo_alternate</span>
+            <p style="font-size:14px;color:#3e4a40">Click to upload image</p>
+            <p style="font-size:12px;color:rgba(62,74,64,0.6);margin-top:4px">JPG, PNG, WEBP supported</p>
+          </div>
+          <input id="inv-file" type="file" accept="image/*" style="display:none" onchange="previewInventoryImage(this)"/>
+          <img id="inv-preview" style="display:none;margin-top:12px;border-radius:8px;width:100%;max-height:180px;object-fit:cover"/>
+          <button id="inv-change-btn" style="display:none;margin-top:8px;background:none;border:none;font-size:13px;color:#006a3a;cursor:pointer;font-family:inherit" onclick="resetInventoryImage()">← Choose different image</button>
+          <button id="inv-scan-btn" onclick="submitInventory()" class="btn-primary" style="margin-top:20px">
+            <span class="material-symbols-outlined btn-icon" style="font-size:20px">document_scanner</span>
+            <span class="btn-text">Scan Inventory</span>
+            <div class="spinner"></div>
+          </button>
+        </div>
+      </div>
+      <div class="result-card" style="min-height:400px;display:flex;flex-direction:column">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Inventory Report</span>
+          <button class="icon-btn" onclick="copyResult('inv-scan-result')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+        </div>
+        <div id="inv-scan-result" class="result-body placeholder" style="flex:1">Image upload karo aur scan karein...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Voice Assistant ── -->
+  <div class="tab-content" id="tab-voice">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700">Voice Assistant</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Awaaz se sawaal poocho — Dukaan Dost jawab dega.</p>
+    </header>
+    <div class="two-col">
+      <div class="card">
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Bolne ki language</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px" id="voice-lang-group">
+          <button class="lang-btn active" data-value="Roman Urdu">Roman Urdu</button>
+          <button class="lang-btn" data-value="Urdu">Urdu</button>
+          <button class="lang-btn" data-value="English">English</button>
+        </div>
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:12px">Apna sawaal bolo</label>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px;background:#f3f3f6;border-radius:12px">
+          <button id="mic-btn" class="mic-btn" onclick="toggleRecording()">
+            <span class="material-symbols-outlined" style="font-size:36px" id="mic-icon">mic</span>
+          </button>
+          <p id="mic-status" style="font-size:14px;color:#3e4a40;text-align:center">Mic button dabao aur bolo</p>
+        </div>
+        <div style="margin-top:16px">
+          <p style="font-size:12px;color:#3e4a40;margin-bottom:6px">Ya audio file upload karein:</p>
+          <input id="voice-file" type="file" accept="audio/*" style="font-size:13px;color:#3e4a40;width:100%"/>
+        </div>
+        <button id="voice-btn" onclick="submitVoice()" class="btn-primary" style="margin-top:20px">
+          <span class="material-symbols-outlined btn-icon" style="font-size:20px">send</span>
+          <span class="btn-text">Jawab Do</span>
+          <div class="spinner"></div>
+        </button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="result-card">
+          <div class="result-header"><span style="font-size:14px;font-weight:700;color:#1a1c1e">Aap ne kya kaha (transcript)</span></div>
+          <div id="voice-transcript" class="result-body placeholder" style="min-height:80px">Recording ke baad transcript yahan ayega...</div>
+        </div>
+        <div class="result-card">
+          <div class="result-header">
+            <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Dukaan Dost ka jawab</span>
+            <button class="icon-btn" onclick="copyResult('voice-response')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+          </div>
+          <div id="voice-response" class="result-body placeholder" style="min-height:160px">AI jawab yahan ayega...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Dashboard ── -->
+  <div class="tab-content" id="tab-dashboard">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700">Business Dashboard</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Session ke live metrics — profit, health, aur invoices.</p>
+    </header>
+    <div class="info-tip" style="margin-bottom:24px">
+      <span class="material-symbols-outlined" style="font-size:20px;color:#006a3a;font-variation-settings:'FILL' 1">info</span>
+      <p style="font-size:14px;color:#3e4a40">Profit Calculator, Shop Doctor, aur Invoice Maker use karo pehle. Phir yahan refresh karo.</p>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap">
+      <button id="dash-btn" onclick="loadDashboard()" style="display:inline-flex;align-items:center;gap:8px;padding:0 24px;height:48px;background:#006a3a;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:box-shadow 0.15s" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,106,58,0.3)'" onmouseout="this.style.boxShadow='none'">
+        <span class="material-symbols-outlined btn-icon" style="font-size:20px">refresh</span>
+        <span class="btn-text">Refresh Dashboard</span>
+        <div class="spinner"></div>
+      </button>
+      <button onclick="exportPDF('tab-dashboard','Business Dashboard')" style="display:inline-flex;align-items:center;gap:8px;padding:0 20px;height:48px;background:#fff;color:#9f3846;border:1px solid #9f3846;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:background 0.15s" onmouseover="this.style.background='rgba(159,56,70,0.05)'" onmouseout="this.style.background='#fff'">
+        <span class="material-symbols-outlined" style="font-size:20px">picture_as_pdf</span>
+        Export PDF
+      </button>
+    </div>
+
+    <!-- Metric cards -->
+    <div class="dash-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+      <div class="metric-card" style="position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#006a3a,#6cdc94)"></div>
+        <div class="metric-label">Avg Profit Margin</div>
+        <div class="metric-value" id="dash-margin">—</div>
+        <div style="font-size:11px;color:#3e4a40;margin-top:4px">per transaction</div>
+      </div>
+      <div class="metric-card" style="position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#006a3a,#6cdc94)"></div>
+        <div class="metric-label">Avg Health Score</div>
+        <div class="metric-value" id="dash-health">—</div>
+        <div style="font-size:11px;color:#3e4a40;margin-top:4px">out of 100</div>
+      </div>
+      <div class="metric-card" style="position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#9f3846,#f4a0aa)"></div>
+        <div class="metric-label">Risk Score</div>
+        <div class="metric-value" id="dash-risk" style="color:#9f3846">—</div>
+        <div style="font-size:11px;color:#3e4a40;margin-top:4px">lower is better</div>
+      </div>
+      <div class="metric-card" style="position:relative;overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#006a3a,#6cdc94)"></div>
+        <div class="metric-label">Total Invoices</div>
+        <div class="metric-value" id="dash-invoices">—</div>
+        <div style="font-size:11px;color:#3e4a40;margin-top:4px">this session</div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+      <!-- Profit Margin Bar Chart -->
+      <div class="result-card">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#1a1c1e;display:flex;align-items:center;gap:6px">
+            <span class="material-symbols-outlined" style="font-size:18px;color:#006a3a">trending_up</span>Profit Margin
+          </span>
+        </div>
+        <div style="padding:20px;position:relative;min-height:220px;display:flex;align-items:center;justify-content:center">
+          <canvas id="chart-profit" style="display:none"></canvas>
+          <p id="chart-profit-empty" style="font-size:13px;color:rgba(62,74,64,0.45);font-style:italic;text-align:center">Use Profit Calculator to see chart</p>
+        </div>
+      </div>
+      <!-- Health Score Line Chart -->
+      <div class="result-card">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#1a1c1e;display:flex;align-items:center;gap:6px">
+            <span class="material-symbols-outlined" style="font-size:18px;color:#006a3a">favorite</span>Health Score
+          </span>
+        </div>
+        <div style="padding:20px;position:relative;min-height:220px;display:flex;align-items:center;justify-content:center">
+          <canvas id="chart-health" style="display:none"></canvas>
+          <p id="chart-health-empty" style="font-size:13px;color:rgba(62,74,64,0.45);font-style:italic;text-align:center">Use Shop Doctor to see chart</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoice donut chart full width -->
+    <div class="result-card">
+      <div class="result-header">
+        <span style="font-size:14px;font-weight:700;color:#1a1c1e;display:flex;align-items:center;gap:6px">
+          <span class="material-symbols-outlined" style="font-size:18px;color:#006a3a">receipt_long</span>Business Overview
+        </span>
+      </div>
+      <div style="padding:20px;display:flex;align-items:center;justify-content:center;min-height:200px">
+        <canvas id="chart-overview" style="max-height:180px;display:none"></canvas>
+        <p id="chart-overview-empty" style="font-size:13px;color:rgba(62,74,64,0.45);font-style:italic;text-align:center">Use multiple features to see overview</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Udhaar Tracker ── -->
+  <div class="tab-content" id="tab-udhaar">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700;color:#1a1c1e">Udhaar Tracker</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Customers ka udhaar record karo — kabhi na bhoolo.</p>
+    </header>
+    <div class="two-col">
+      <!-- Add entry form -->
+      <div class="card">
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Customer ka naam</label>
+        <input id="udhaar-name" type="text" placeholder="e.g. Raheem bhai"/>
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;margin-top:16px">Raqam (Rs.)</label>
+        <input id="udhaar-amount" type="number" min="1" placeholder="e.g. 500"/>
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;margin-top:16px">Note (optional)</label>
+        <input id="udhaar-note" type="text" placeholder="e.g. Doodh aur roti"/>
+        <div style="display:flex;gap:12px;margin-top:24px">
+          <button onclick="addUdhaar()" class="btn-primary" style="flex:1;height:48px">
+            <span class="material-symbols-outlined" style="font-size:20px">add</span>
+            <span>Udhaar Add Karein</span>
+          </button>
+          <button onclick="generateUdhaarReminder()" class="btn-primary" style="flex:1;height:48px;background:#3e4a40">
+            <span class="material-symbols-outlined" style="font-size:20px">sms</span>
+            <span>Reminder Message</span>
+          </button>
+        </div>
+        <div id="udhaar-reminder" class="result-body placeholder" style="margin-top:16px;border-radius:8px;border:1px solid #bdcabd;min-height:80px">Select a customer then click Reminder Message...</div>
+      </div>
+      <!-- Ledger -->
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-size:14px;font-weight:700;color:#1a1c1e">Outstanding Udhaar</div>
+          <div style="font-size:18px;font-weight:700;color:#9f3846">Total: Rs.<span id="udhaar-total">0</span></div>
+        </div>
+        <div id="udhaar-list" style="display:flex;flex-direction:column;gap:8px">
+          <p style="font-size:13px;color:rgba(62,74,64,0.45);font-style:italic;text-align:center;padding:24px 0">Abhi koi udhaar nahi — acha hai!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Product Ad Generator ── -->
+  <div class="tab-content" id="tab-product-desc">
+    <header style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700;color:#1a1c1e">Product Ad Generator</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:4px">Product ki photo lo — AI Facebook/WhatsApp post likh dega.</p>
+    </header>
+    <div class="two-col">
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px">Product ki photo</label>
+          <div class="drop-zone" id="pd-dropzone" onclick="document.getElementById('pd-image').click()">
+            <span class="material-symbols-outlined" style="font-size:40px;color:#bdcabd">add_photo_alternate</span>
+            <p style="font-size:14px;color:#3e4a40;margin-top:8px">Click to upload product photo</p>
+            <p style="font-size:12px;color:rgba(62,74,64,0.5);margin-top:4px">JPG, PNG supported</p>
+          </div>
+          <input id="pd-image" type="file" accept="image/*" style="display:none" onchange="pdPreview(this)"/>
+          <div id="pd-preview-wrap" style="display:none;margin-top:12px;position:relative;border-radius:8px;overflow:hidden;border:1px solid #bdcabd">
+            <img id="pd-preview" style="width:100%;max-height:200px;object-fit:cover;display:block"/>
+            <div style="display:flex;gap:0;border-top:1px solid #bdcabd">
+              <button onclick="pdRemoveImage()" style="flex:1;padding:10px;background:#fff;border:none;border-right:1px solid #bdcabd;font-size:12px;font-weight:600;color:#9f3846;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;transition:background 0.15s" onmouseover="this.style.background='rgba(159,56,70,0.05)'" onmouseout="this.style.background='#fff'">
+                <span class="material-symbols-outlined" style="font-size:16px">delete</span>Remove
+              </button>
+              <button onclick="document.getElementById('pd-image').click()" style="flex:1;padding:10px;background:#fff;border:none;font-size:12px;font-weight:600;color:#006a3a;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;transition:background 0.15s" onmouseover="this.style.background='rgba(0,106,58,0.05)'" onmouseout="this.style.background='#fff'">
+                <span class="material-symbols-outlined" style="font-size:16px">swap_horiz</span>Replace
+              </button>
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Language</label>
+            <div style="display:flex;gap:8px" id="pd-lang-group">
+              <button class="lang-btn active" data-value="Roman Urdu">Roman Urdu</button>
+              <button class="lang-btn" data-value="Urdu">Urdu</button>
+              <button class="lang-btn" data-value="English">English</button>
+            </div>
+          </div>
+          <button id="pd-btn" onclick="submitProductDesc()" class="btn-primary" style="margin-top:24px">
+            <span class="material-symbols-outlined btn-icon" style="font-size:20px">auto_awesome</span>
+            <span class="btn-text">Ad Post Banao</span>
+            <div class="spinner"></div>
+          </button>
+        </div>
+        <div class="info-tip">
+          <span class="material-symbols-outlined" style="font-size:20px;color:#006a3a;font-variation-settings:'FILL' 1">info</span>
+          <div><p style="font-size:13px;font-weight:700;color:#00522b">Pro Tip</p><p style="font-size:12px;color:#3e4a40;margin-top:2px">Clear photo with white/plain background gives best results. Natural light works great.</p></div>
+        </div>
+      </div>
+      <div class="result-card" style="min-height:400px;display:flex;flex-direction:column">
+        <div class="result-header">
+          <span style="font-size:14px;font-weight:700;color:#006a3a;display:flex;align-items:center"><span class="result-dot"></span>Generated Ad Post</span>
+          <button class="icon-btn" onclick="copyResult('pd-result')"><span class="material-symbols-outlined" style="font-size:20px">content_copy</span></button>
+        </div>
+        <div id="pd-result" class="result-body placeholder" style="flex:1">Product photo upload karo aur Ad Post Banao click karo...</div>
+        <div class="copy-bar"><button class="copy-bar-btn" onclick="copyResult('pd-result')"><span class="material-symbols-outlined" style="font-size:18px">content_copy</span>Copy to Clipboard</button></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Onboarding Modal -->
+<div id="onboarding-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:20px;padding:40px;max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.2)">
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="font-size:40px">🏪</div>
+      <h2 style="font-size:22px;font-weight:700;color:#006a3a;margin-top:8px">Dukaan Dost mein khush amdeed!</h2>
+      <p style="font-size:14px;color:#3e4a40;margin-top:8px">Apni dukaan ki details daalein taake app personalize ho sake.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div>
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;color:#1a1c1e">Aapka naam</label>
+        <input id="ob-name" type="text" placeholder="e.g. Ahmed Khan"/>
+      </div>
+      <div>
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;color:#1a1c1e">Dukaan ka naam</label>
+        <input id="ob-shop" type="text" placeholder="e.g. Ahmed General Store"/>
+      </div>
+      <div>
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;color:#1a1c1e">Sheher (City)</label>
+        <input id="ob-city" type="text" placeholder="e.g. Lahore"/>
+      </div>
+      <div>
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;color:#1a1c1e">Dukaan ki qisam</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px" id="ob-type-group">
+          <button class="lang-btn active" data-value="General Store">General Store</button>
+          <button class="lang-btn" data-value="Kiryana">Kiryana</button>
+          <button class="lang-btn" data-value="Medical">Medical</button>
+          <button class="lang-btn" data-value="Cloth">Cloth</button>
+        </div>
+      </div>
+    </div>
+    <button onclick="saveOnboarding()" class="btn-primary" style="margin-top:28px">
+      <span class="material-symbols-outlined" style="font-size:20px">check_circle</span>
+      <span>Shuru Karein</span>
+    </button>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast">Copied!</div>
+
+<script>
+// ── Stored recording blob (more reliable than DataTransfer) ──
+let recordedBlob = null;
+
+// ── Tab navigation ──
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item[data-tab], .mob-nav[data-tab]').forEach(el => el.classList.remove('active'));
+  const tab = document.getElementById('tab-' + id);
+  if (tab) tab.classList.add('active');
+  document.querySelectorAll('[data-tab="' + id + '"]').forEach(el => el.classList.add('active'));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    switchTab(btn.dataset.tab);
+    if (btn.dataset.tab === 'dashboard') loadChartJs();
+  });
+});
+switchTab('whatsapp');
+// Preload Chart.js in background after main thread is idle
+if ('requestIdleCallback' in window) requestIdleCallback(() => loadChartJs());
+else setTimeout(() => loadChartJs(), 2000);
+
+// ── Language / tone button groups ──
+function initBtnGroup(id) {
+  const g = document.getElementById(id);
+  if (!g) return;
+  g.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      g.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+}
+['wa-tone-group','wa-lang-group','sup-lang-group','voice-lang-group'].forEach(initBtnGroup);
+
+function getSelected(groupId) {
+  const a = document.querySelector('#' + groupId + ' .lang-btn.active');
+  return a ? a.dataset.value : '';
+}
+
+// ── Loading state ──
+function setLoading(id, on) {
+  const b = document.getElementById(id);
+  if (!b) return;
+  if (on) { b.classList.add('loading'); b.disabled = true; }
+  else     { b.classList.remove('loading'); b.disabled = false; }
+}
+
+// ── Set result ──
+function setResult(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.remove('placeholder');
+}
+
+// ── Copy ──
+function copyResult(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const text = el.innerText || el.textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied!')).catch(() => {
+    // Fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Copied!');
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  setTimeout(() => { t.style.opacity = '0'; }, 2000);
+}
+
+// ── POST helper (multipart) ──
+async function postForm(url, data) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(data)) fd.append(k, v);
+  const r = await fetch(url, { method: 'POST', body: fd });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+// ── WhatsApp ──
+async function submitWhatsapp() {
+  const msg = document.getElementById('wa-message').value.trim();
+  if (!msg) { showToast('Pehle message type karein'); return; }
+  setLoading('wa-btn', true);
+  try {
+    const d = await postForm('/api/whatsapp', { message: msg, tone: getSelected('wa-tone-group'), language: getSelected('wa-lang-group') });
+    setResult('wa-result', d.result);
+  } catch(e) { setResult('wa-result', 'Error: ' + e.message); }
+  setLoading('wa-btn', false);
+}
+
+// ── Supplier ──
+async function submitSupplier() {
+  const req = document.getElementById('sup-request').value.trim();
+  if (!req) { showToast('Pehle request type karein'); return; }
+  setLoading('sup-btn', true);
+  try {
+    const d = await postForm('/api/supplier', { request_text: req, language: getSelected('sup-lang-group') });
+    setResult('sup-result', d.result);
+  } catch(e) { setResult('sup-result', 'Error: ' + e.message); }
+  setLoading('sup-btn', false);
+}
+
+// ── Profit ──
+function setProfit(c, s) { document.getElementById('profit-cost').value = c; document.getElementById('profit-selling').value = s; }
+async function submitProfit() {
+  setLoading('profit-btn', true);
+  try {
+    const d = await postForm('/api/profit', { cost_price: document.getElementById('profit-cost').value, selling_price: document.getElementById('profit-selling').value });
+    setResult('profit-result', d.result);
+  } catch(e) { setResult('profit-result', 'Error: ' + e.message); }
+  setLoading('profit-btn', false);
+}
+
+// ── Health ──
+async function submitHealth() {
+  setLoading('health-btn', true);
+  try {
+    const d = await postForm('/api/health', { monthly_revenue: document.getElementById('health-revenue').value, monthly_profit: document.getElementById('health-profit').value, business_problem: document.getElementById('health-problem').value });
+    setResult('health-result', d.result);
+  } catch(e) { setResult('health-result', 'Error: ' + e.message); }
+  setLoading('health-btn', false);
+}
+
+// ── Invoice ──
+function setInvoice(n, i) { document.getElementById('inv-name').value = n; document.getElementById('inv-items').value = i; }
+async function submitInvoice() {
+  const items = document.getElementById('inv-items').value.trim();
+  if (!items) { showToast('Items daalein'); return; }
+  setLoading('inv-btn', true);
+  try {
+    const d = await postForm('/api/invoice', { customer_name: document.getElementById('inv-name').value, items_text: items });
+    setResult('inv-result', d.result);
+  } catch(e) { setResult('inv-result', 'Error: ' + e.message); }
+  setLoading('inv-btn', false);
+}
+
+// ── Inventory ──
+function previewInventoryImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const img = document.getElementById('inv-preview');
+  img.src = URL.createObjectURL(file);
+  img.style.display = 'block';
+  document.getElementById('inv-drop-zone').style.display = 'none';
+  document.getElementById('inv-change-btn').style.display = 'inline-block';
+}
+function resetInventoryImage() {
+  document.getElementById('inv-file').value = '';
+  document.getElementById('inv-preview').style.display = 'none';
+  document.getElementById('inv-drop-zone').style.display = 'block';
+  document.getElementById('inv-change-btn').style.display = 'none';
+}
+async function submitInventory() {
+  const file = document.getElementById('inv-file').files[0];
+  if (!file) { showToast('Pehle image upload karein'); return; }
+  setLoading('inv-scan-btn', true);
+  setResult('inv-scan-result', 'Analyzing image...\n(This may take 10-15 seconds)');
+  const fd = new FormData();
+  fd.append('image', file);
+  try {
+    const r = await fetch('/api/inventory', { method: 'POST', body: fd });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    setResult('inv-scan-result', d.result);
+  } catch(e) { setResult('inv-scan-result', 'Error: ' + e.message); }
+  setLoading('inv-scan-btn', false);
+}
+
+// ── Voice recording ──
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+
+async function toggleRecording() {
+  if (isRecording) {
+    mediaRecorder.stop();
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    recordedBlob = null;
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+    mediaRecorder = new MediaRecorder(stream, { mimeType });
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      recordedBlob = new Blob(audioChunks, { type: mimeType });
+      stream.getTracks().forEach(t => t.stop());
+      const micBtn = document.getElementById('mic-btn');
+      micBtn.classList.remove('recording');
+      document.getElementById('mic-icon').textContent = 'mic';
+      document.getElementById('mic-status').textContent = 'Recording ready ✓ — "Jawab Do" dabao';
+      isRecording = false;
+    };
+    mediaRecorder.start(100);
+    isRecording = true;
+    document.getElementById('mic-btn').classList.add('recording');
+    document.getElementById('mic-icon').textContent = 'stop';
+    document.getElementById('mic-status').textContent = 'Recording... dobara dabao to stop karein';
+  } catch(e) {
+    showToast('Mic access denied. Please allow microphone.');
+  }
+}
+
+async function submitVoice() {
+  // Prefer recorded blob; fall back to file input
+  let audioFile = null;
+  if (recordedBlob) {
+    const ext = recordedBlob.type.includes('webm') ? 'webm' : 'ogg';
+    audioFile = new File([recordedBlob], 'recording.' + ext, { type: recordedBlob.type });
+  } else {
+    audioFile = document.getElementById('voice-file').files[0];
+  }
+  if (!audioFile) { showToast('Pehle audio record ya upload karein'); return; }
+  setLoading('voice-btn', true);
+  setResult('voice-transcript', 'Transcribing audio...');
+  setResult('voice-response', 'Waiting for transcript...');
+  const fd = new FormData();
+  fd.append('audio', audioFile);
+  fd.append('language', getSelected('voice-lang-group'));
+  try {
+    const r = await fetch('/api/voice', { method: 'POST', body: fd });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    setResult('voice-transcript', d.transcript);
+    setResult('voice-response', d.response);
+  } catch(e) {
+    setResult('voice-transcript', 'Error: ' + e.message);
+    setResult('voice-response', 'Transcription failed. Please try again.');
+  }
+  setLoading('voice-btn', false);
+}
+
+// ── Dashboard ──
+let _chartProfit = null, _chartHealth = null, _chartOverview = null;
+
+function loadChartJs() {
+  return new Promise(resolve => {
+    if (window.Chart) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+    s.onload = resolve;
+    document.head.appendChild(s);
+  });
+}
+
+function _destroyChart(ref) { if (ref) { ref.destroy(); } return null; }
+
+function _showChart(canvasId, emptyId) {
+  document.getElementById(canvasId).style.display = 'block';
+  document.getElementById(emptyId).style.display = 'none';
+}
+
+async function loadDashboard() {
+  setLoading('dash-btn', true);
+  await loadChartJs();
+  try {
+    const r = await fetch('/api/dashboard');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+
+    // Metric cards
+    document.getElementById('dash-margin').textContent   = d.avg_margin   !== null ? d.avg_margin + '%'    : '—';
+    document.getElementById('dash-health').textContent   = d.avg_health   !== null ? d.avg_health + '/100' : '—';
+    document.getElementById('dash-risk').textContent     = d.risk_score   !== null ? d.risk_score + '/100' : '—';
+    document.getElementById('dash-invoices').textContent = d.total_invoices > 0    ? d.total_invoices      : '—';
+
+    const GREEN      = '#006a3a';
+    const GREEN_LIGHT= 'rgba(0,106,58,0.12)';
+    const GREEN_MID  = 'rgba(108,220,148,0.7)';
+    const RED        = '#9f3846';
+    const baseFont   = { family: 'Inter, sans-serif', size: 12 };
+    const noGridOpts = { grid: { color: 'rgba(189,202,189,0.25)' }, ticks: { font: baseFont, color: '#3e4a40' } };
+
+    // ── Profit Margin Bar Chart ──
+    if (d.profit_history && d.profit_history.length) {
+      _chartProfit = _destroyChart(_chartProfit);
+      _showChart('chart-profit', 'chart-profit-empty');
+      const labels  = d.profit_history.map((_, i) => `#${i+1}`);
+      const margins = d.profit_history.map(r => r[3]);
+      _chartProfit = new Chart(document.getElementById('chart-profit'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Profit Margin %',
+            data: margins,
+            backgroundColor: margins.map(m => m >= 20 ? GREEN_MID : m >= 10 ? 'rgba(0,106,58,0.55)' : 'rgba(159,56,70,0.55)'),
+            borderColor: margins.map(m => m >= 20 ? GREEN : m >= 10 ? GREEN : RED),
+            borderWidth: 2,
+            borderRadius: 8,
+            borderSkipped: false,
+          }]
+        },
+        options: {
+          responsive: true, animation: { duration: 900, easing: 'easeOutQuart' },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y}% margin` }, backgroundColor: '#1a1c1e', titleFont: baseFont, bodyFont: baseFont } },
+          scales: { x: noGridOpts, y: { ...noGridOpts, beginAtZero: true, ticks: { ...noGridOpts.ticks, callback: v => v + '%' } } }
+        }
+      });
+    }
+
+    // ── Health Score Line Chart ──
+    if (d.health_history && d.health_history.length) {
+      _chartHealth = _destroyChart(_chartHealth);
+      _showChart('chart-health', 'chart-health-empty');
+      const hlabels = d.health_history.map((_, i) => `Check ${i+1}`);
+      const scores  = d.health_history.map(r => r[3]);
+      _chartHealth = new Chart(document.getElementById('chart-health'), {
+        type: 'line',
+        data: {
+          labels: hlabels,
+          datasets: [{
+            label: 'Health Score',
+            data: scores,
+            borderColor: GREEN,
+            backgroundColor: ctx => {
+              const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 180);
+              g.addColorStop(0, 'rgba(0,106,58,0.3)'); g.addColorStop(1, 'rgba(0,106,58,0)');
+              return g;
+            },
+            borderWidth: 3,
+            pointBackgroundColor: GREEN,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            fill: true,
+            tension: 0.4,
+          }]
+        },
+        options: {
+          responsive: true, animation: { duration: 1000, easing: 'easeInOutCubic' },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` Score: ${ctx.parsed.y}/100` }, backgroundColor: '#1a1c1e', titleFont: baseFont, bodyFont: baseFont } },
+          scales: { x: noGridOpts, y: { ...noGridOpts, min: 0, max: 100, ticks: { ...noGridOpts.ticks, callback: v => v + '/100' } } }
+        }
+      });
+    }
+
+    // ── Overview Doughnut Chart ──
+    const hasProfit = d.avg_margin !== null;
+    const hasHealth = d.avg_health !== null;
+    const hasInv    = d.total_invoices > 0;
+    if (hasProfit || hasHealth || hasInv) {
+      _chartOverview = _destroyChart(_chartOverview);
+      _showChart('chart-overview', 'chart-overview-empty');
+      _chartOverview = new Chart(document.getElementById('chart-overview'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Profit Score', 'Health Score', 'Invoice Activity'],
+          datasets: [{
+            data: [
+              hasProfit ? Math.min(100, Math.max(0, d.avg_margin * 2)) : 0,
+              hasHealth ? d.avg_health : 0,
+              hasInv    ? Math.min(100, d.total_invoices * 10) : 0,
+            ],
+            backgroundColor: ['rgba(0,106,58,0.85)', 'rgba(108,220,148,0.75)', 'rgba(189,202,189,0.6)'],
+            borderColor: ['#006a3a', '#6cdc94', '#bdcabd'],
+            borderWidth: 2,
+            hoverOffset: 8,
+          }]
+        },
+        options: {
+          responsive: true, cutout: '68%',
+          animation: { animateRotate: true, duration: 1100, easing: 'easeOutBounce' },
+          plugins: {
+            legend: { position: 'right', labels: { font: baseFont, color: '#3e4a40', padding: 16, usePointStyle: true, pointStyleWidth: 10 } },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${Math.round(ctx.parsed)}` }, backgroundColor: '#1a1c1e', titleFont: baseFont, bodyFont: baseFont }
+          }
+        }
+      });
+    }
+
+  } catch(e) { showToast('Dashboard load failed: ' + e.message); }
+  setLoading('dash-btn', false);
+}
+
+// ── Onboarding ──────────────────────────────────────────────────
+function loadProfile() {
+  const p = JSON.parse(localStorage.getItem('dd_profile') || 'null');
+  if (!p) { showOnboarding(); return; }
+  applyProfile(p);
+}
+
+function applyProfile(p) {
+  const greeting = `${p.name} — ${p.shop}`;
+  document.getElementById('sidebar-name').textContent = p.name;
+  document.getElementById('sidebar-shop').textContent = p.shop + (p.city ? ', ' + p.city : '');
+  document.getElementById('sidebar-user').style.display = 'block';
+  // Personalize header greeting on dashboard
+  const h = document.querySelector('#tab-dashboard header p');
+  if (h) h.textContent = `${p.name} ki dukaan ke live metrics — profit, health, aur invoices.`;
+}
+
+function showOnboarding() {
+  const overlay = document.getElementById('onboarding-overlay');
+  overlay.style.display = 'flex';
+  const p = JSON.parse(localStorage.getItem('dd_profile') || 'null');
+  if (p) {
+    document.getElementById('ob-name').value = p.name || '';
+    document.getElementById('ob-shop').value = p.shop || '';
+    document.getElementById('ob-city').value = p.city || '';
+  }
+}
+
+function saveOnboarding() {
+  const name = document.getElementById('ob-name').value.trim();
+  const shop = document.getElementById('ob-shop').value.trim();
+  const city = document.getElementById('ob-city').value.trim();
+  const typeBtn = document.querySelector('#ob-type-group .lang-btn.active');
+  const type = typeBtn ? typeBtn.dataset.value : 'General Store';
+  if (!name || !shop) { showToast('Naam aur dukaan ka naam zaroor daalein'); return; }
+  const p = { name, shop, city, type };
+  localStorage.setItem('dd_profile', JSON.stringify(p));
+  document.getElementById('onboarding-overlay').style.display = 'none';
+  applyProfile(p);
+  showToast('Profile save ho gayi!');
+}
+
+initBtnGroup('ob-type-group');
+document.getElementById('onboarding-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('onboarding-overlay')) {
+    const p = JSON.parse(localStorage.getItem('dd_profile') || 'null');
+    if (p) document.getElementById('onboarding-overlay').style.display = 'none';
+  }
+});
+loadProfile();
+
+// ── Udhaar Tracker ──────────────────────────────────────────────
+function udhaarData() { return JSON.parse(localStorage.getItem('dd_udhaar') || '[]'); }
+function saveUdhaar(data) { localStorage.setItem('dd_udhaar', JSON.stringify(data)); }
+
+function renderUdhaar() {
+  const data = udhaarData();
+  const list = document.getElementById('udhaar-list');
+  const total = data.reduce((s, e) => s + e.amount, 0);
+  document.getElementById('udhaar-total').textContent = total.toLocaleString();
+  if (!data.length) {
+    list.innerHTML = '<p style="font-size:13px;color:rgba(62,74,64,0.45);font-style:italic;text-align:center;padding:24px 0">Abhi koi udhaar nahi — acha hai!</p>';
+    return;
+  }
+  list.innerHTML = data.map((e, i) => `
+    <div style="background:#fff;border:1px solid rgba(189,202,189,0.5);border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700;font-size:14px;color:#1a1c1e">${e.name}</div>
+        ${e.note ? `<div style="font-size:12px;color:#3e4a40;margin-top:2px">${e.note}</div>` : ''}
+        <div style="font-size:11px;color:rgba(62,74,64,0.5);margin-top:2px">${e.date}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="font-size:18px;font-weight:700;color:#9f3846">Rs.${e.amount.toLocaleString()}</div>
+        <button onclick="markPaid(${i})" title="Mark as paid" style="background:#e8f5ee;border:none;border-radius:6px;padding:6px;cursor:pointer;color:#006a3a;display:flex;align-items:center">
+          <span class="material-symbols-outlined" style="font-size:18px">check_circle</span>
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function addUdhaar() {
+  const name = document.getElementById('udhaar-name').value.trim();
+  const amount = parseFloat(document.getElementById('udhaar-amount').value);
+  const note = document.getElementById('udhaar-note').value.trim();
+  if (!name) { showToast('Customer ka naam daalein'); return; }
+  if (!amount || amount <= 0) { showToast('Valid raqam daalein'); return; }
+  const data = udhaarData();
+  data.unshift({ name, amount, note, date: new Date().toLocaleDateString('en-PK') });
+  saveUdhaar(data);
+  document.getElementById('udhaar-name').value = '';
+  document.getElementById('udhaar-amount').value = '';
+  document.getElementById('udhaar-note').value = '';
+  renderUdhaar();
+  showToast('Udhaar add ho gaya!');
+}
+
+function markPaid(i) {
+  const data = udhaarData();
+  const entry = data[i];
+  data.splice(i, 1);
+  saveUdhaar(data);
+  renderUdhaar();
+  showToast(`${entry.name} — Rs.${entry.amount} paid! ✓`);
+}
+
+async function generateUdhaarReminder() {
+  const name = document.getElementById('udhaar-name').value.trim() ||
+    (udhaarData()[0] ? udhaarData()[0].name : '');
+  const entry = udhaarData().find(e => e.name.toLowerCase() === name.toLowerCase()) || udhaarData()[0];
+  if (!entry) { showToast('Pehle koi udhaar add karein'); return; }
+  const el = document.getElementById('udhaar-reminder');
+  el.textContent = 'Reminder message ban raha hai...';
+  el.classList.remove('placeholder');
+  try {
+    const fd = new FormData();
+    fd.append('message', `Remind customer ${entry.name} that they owe Rs.${entry.amount} for: ${entry.note || 'purchases'}`);
+    fd.append('tone', 'Friendly');
+    fd.append('language', 'Roman Urdu');
+    const r = await fetch('/api/whatsapp', { method: 'POST', body: fd });
+    const d = await r.json();
+    el.textContent = d.result;
+  } catch(e) {
+    el.textContent = `Assalamualaikum ${entry.name} bhai,\nUmeed hai khairiyat hai. Aap ka Rs.${entry.amount} ka udhaar baqi hai.\nFarsat mein ada kar dein. Shukriya!`;
+  }
+}
+
+renderUdhaar();
+
+// ── Product Ad Generator ─────────────────────────────────────────
+function pdPreview(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('pd-preview').src = URL.createObjectURL(file);
+  document.getElementById('pd-preview-wrap').style.display = 'block';
+  document.getElementById('pd-dropzone').style.display = 'none';
+}
+
+function pdRemoveImage() {
+  document.getElementById('pd-image').value = '';
+  document.getElementById('pd-preview').src = '';
+  document.getElementById('pd-preview-wrap').style.display = 'none';
+  document.getElementById('pd-dropzone').style.display = 'block';
+  const res = document.getElementById('pd-result');
+  res.textContent = 'Product photo upload karo aur Ad Post Banao click karo...';
+  res.classList.add('placeholder');
+}
+
+async function submitProductDesc() {
+  const file = document.getElementById('pd-image').files[0];
+  if (!file) { showToast('Pehle product ki photo upload karein'); return; }
+  const lang = document.querySelector('#pd-lang-group .lang-btn.active')?.dataset.value || 'Roman Urdu';
+  setResult('pd-result', 'Ad post ban raha hai... (10-15 seconds)');
+  setLoading('pd-btn', true);
+  try {
+    const fd = new FormData();
+    fd.append('image', file);
+    fd.append('language', lang);
+    const r = await fetch('/api/product-desc', { method: 'POST', body: fd });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    setResult('pd-result', d.result);
+  } catch(e) { setResult('pd-result', 'Error: ' + e.message); }
+  setLoading('pd-btn', false);
+}
+
+initBtnGroup('pd-lang-group');
+
+// ── PDF Export ────────────────────────────────────────────────────
+function _textToFormattedHTML(text) {
+  const lines = text.split('\n');
+  let html = '';
+  let inTable = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) {
+      if (inTable) { html += '</table>'; inTable = false; }
+      html += '<div style="height:8px"></div>';
+      continue;
+    }
+    // Section heading: all-caps or ends with colon or starts with ##
+    if (/^#{1,3}\s/.test(line)) {
+      if (inTable) { html += '</table>'; inTable = false; }
+      html += `<h3 style="font-size:15px;font-weight:700;color:#006a3a;margin:16px 0 6px;border-bottom:1px solid #d9e6da;padding-bottom:4px">${line.replace(/^#+\s*/, '')}</h3>`;
+    } else if (/^[A-Z][A-Z\s]{4,}:?$/.test(line) || (line.endsWith(':') && line.length < 40 && !line.startsWith('•') && !line.startsWith('-'))) {
+      if (inTable) { html += '</table>'; inTable = false; }
+      html += `<h3 style="font-size:15px;font-weight:700;color:#006a3a;margin:16px 0 6px;border-bottom:1px solid #d9e6da;padding-bottom:4px">${line}</h3>`;
+    // Table row: contains | or looks like "item  qty  price" with numbers
+    } else if (line.includes('|') || /^\w[\w\s]+\s{2,}\d/.test(line)) {
+      if (!inTable) { html += '<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:13px">'; inTable = true; }
+      const cells = line.split(/\s{2,}|\|/).map(c => c.trim()).filter(Boolean);
+      const isHeader = i === 0 || lines[i-1].trim() === '';
+      const tag = isHeader ? 'th' : 'td';
+      const style = isHeader
+        ? 'background:#006a3a;color:#fff;padding:8px 12px;text-align:left;font-weight:700'
+        : 'padding:8px 12px;border-bottom:1px solid #e8e8ea;color:#1a1c1e';
+      html += '<tr>' + cells.map(c => `<${tag} style="${style}">${c}</${tag}>`).join('') + '</tr>';
+    // Bullet point
+    } else if (/^[•\-\*]\s/.test(line)) {
+      if (inTable) { html += '</table>'; inTable = false; }
+      html += `<div style="display:flex;gap:8px;margin:4px 0;font-size:13px"><span style="color:#006a3a;font-weight:700;margin-top:1px">•</span><span>${line.replace(/^[•\-\*]\s/, '')}</span></div>`;
+    // Key: value line
+    } else if (/^[\w\s]+:\s+.+$/.test(line) && line.indexOf(':') < 30) {
+      if (inTable) { html += '</table>'; inTable = false; }
+      const colon = line.indexOf(':');
+      const key = line.substring(0, colon).trim();
+      const val = line.substring(colon + 1).trim();
+      html += `<div style="display:flex;gap:8px;margin:5px 0;font-size:13px"><span style="font-weight:700;color:#3e4a40;min-width:140px">${key}:</span><span style="color:#1a1c1e">${val}</span></div>`;
+    } else {
+      if (inTable) { html += '</table>'; inTable = false; }
+      html += `<p style="font-size:13px;line-height:1.7;margin:4px 0;color:#1a1c1e">${line}</p>`;
+    }
+  }
+  if (inTable) html += '</table>';
+  return html;
+}
+
+function exportPDF(contentId, title) {
+  const content = document.getElementById(contentId);
+  if (!content) return;
+  const win = window.open('', '_blank');
+  if (!win) { showToast('Popup block hai — browser mein allow karein'); return; }
+  const profile = JSON.parse(localStorage.getItem('dd_profile') || '{}');
+  const shopName = profile.shop || 'Dukaan Dost';
+  const ownerName = profile.name || '';
+  const city = profile.city || '';
+  const rawText = content.innerText || '';
+  const bodyHTML = _textToFormattedHTML(rawText);
+
+  win.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="utf-8"/>
+    <title>${title} — ${shopName}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { font-family: Inter, sans-serif; color: #1a1c1e; background: #fff; }
+      .page { max-width: 720px; margin: 0 auto; padding: 40px 48px; }
+      .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 20px; border-bottom: 3px solid #006a3a; margin-bottom: 28px; }
+      .brand { font-size: 24px; font-weight: 700; color: #006a3a; }
+      .brand-sub { font-size: 12px; color: #3e4a40; margin-top: 3px; }
+      .doc-title { text-align: right; }
+      .doc-title h2 { font-size: 18px; font-weight: 700; color: #1a1c1e; }
+      .doc-title .date { font-size: 12px; color: #6e7a6f; margin-top: 4px; }
+      .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e8e8ea; display: flex; justify-content: space-between; font-size: 11px; color: #6e7a6f; }
+      table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+      @media print {
+        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .page { padding: 24px 32px; }
+        .no-print { display: none; }
+      }
+    </style>
+  </head><body>
+  <div class="page">
+    <div class="header">
+      <div>
+        <div class="brand">${shopName}</div>
+        <div class="brand-sub">${ownerName}${city ? ' · ' + city : ''}</div>
+      </div>
+      <div class="doc-title">
+        <h2>${title}</h2>
+        <div class="date">${new Date().toLocaleDateString('en-PK', {day:'numeric',month:'long',year:'numeric'})}</div>
+      </div>
+    </div>
+    <div class="body">${bodyHTML}</div>
+    <div class="footer">
+      <span>Generated by Dukaan Dost AI</span>
+      <span>${shopName} · ${new Date().getFullYear()}</span>
+    </div>
+  </div>
+  </body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 800);
+}
+</script>
+</body>
+</html>
