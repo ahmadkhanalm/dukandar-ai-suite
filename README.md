@@ -1,16 +1,16 @@
-# Dukandar AI Suite: Smart Retail & Kiryana Assistant for Pakistan
+# Retail Marketplace Shopkeeper AI System
 
-A comprehensive, AI-powered store management and automation suite built specifically for small Pakistani retail shopkeepers (Kiryana store owners, wholesalers, and local merchants). Optimized for Roman Urdu, Urdu script, and English business workflows.
+A comprehensive, AI-powered store management and automation suite built for retail marketplace shopkeepers, Kiryana store owners, wholesalers, and local merchants. Optimized for Roman Urdu, Urdu script, and English business workflows.
 
-![Dukandar AI Interface Banner](assets/interface.png)
+![Retail Marketplace Shopkeeper AI Interface Banner](assets/interface.png)
 
 ---
 
 ## Executive Summary
 
-Small retail merchants across Pakistan handle dozens of daily operational tasks: responding to customer inquiries on WhatsApp, managing supplier stock orders, calculating thin profit margins, managing customer credit (*Udhaar*), creating receipts, and tracking store health.
+Retail merchants handle dozens of daily operational tasks: responding to customer inquiries on WhatsApp, managing supplier stock orders, calculating thin profit margins, managing customer credit (*Udhaar*), creating receipts, and tracking overall store health.
 
-**Dukandar AI Suite** unifies these critical shopkeeping functions into a fast, multi-interface web platform powered by Groq LLaMA 3.1 LLMs, LLaMA 3.2 Vision models, and Whisper Large v3 Turbo speech recognition.
+**Retail Marketplace Shopkeeper AI System** unifies these critical shopkeeping functions into a fast, multi-interface web platform powered by Groq LLaMA 3.1 LLMs, LLaMA 3.2 Vision models, and Whisper Large v3 Turbo speech recognition.
 
 The system features complete offline fallback capabilities, ensuring that key store tools (Profit Calculator, Invoice Maker, Udhaar Ledger, and offline business reply templates) function reliably even without active cloud API connectivity.
 
@@ -92,7 +92,7 @@ The voice assistant architecture is engineered specifically for Urdu and Pakista
 ## Project Structure
 
 ```text
-dukandar-ai-suite/
+retail-marketplace-shopkeeper-ai/
 ├── .env.example              # Template for environment configuration
 ├── .gitignore                # Production git exclusion rules
 ├── LICENSE                   # MIT Open Source License
@@ -111,10 +111,6 @@ dukandar-ai-suite/
 ├── voice.py                  # Audio gain boosting & Whisper transcription engine
 ├── assets/
 │   └── interface.png         # Platform screenshot & banner graphic
-├── docs/                     # Design specs and architectural plans
-│   └── superpowers/
-│       ├── plans/
-│       └── specs/
 ├── static/                   # Production HTML landing page & assets
 │   ├── index.html
 │   ├── landing.html
@@ -136,8 +132,8 @@ dukandar-ai-suite/
 
 ### Step 1: Clone Repository
 ```bash
-git clone https://github.com/your-username/dukandar-ai-suite.git
-cd dukandar-ai-suite
+git clone https://github.com/ahmadkhanalm/retail-marketplace-shopkeeper-ai.git
+cd retail-marketplace-shopkeeper-ai
 ```
 
 ### Step 2: Install Dependencies
@@ -218,7 +214,7 @@ tests/test_voice.py .....
 
 This repository adheres to strict security standards:
 * Secrets, API keys, and environment files (`.env`, `*.key`) are permanently excluded via `.gitignore`.
-* No hardcoded credentials or access keys are present in any source code file.
+* No hardcoded credentials, access keys, or personal machine paths exist in source code files.
 
 ---
 
