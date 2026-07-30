@@ -1,8 +1,8 @@
-# Retail Marketplace Shopkeeper AI System
+# Pakistani Marketplace Shopkeeper AI Assistant
 
-A comprehensive, AI-powered store management and automation suite built for retail marketplace shopkeepers, Kiryana store owners, wholesalers, and local merchants. Optimized for Roman Urdu, Urdu script, and English business workflows.
+A comprehensive, AI-powered store management and automation suite built for retail marketplace shopkeepers, Kiryana store owners, wholesalers, and local merchants in Pakistan. Optimized for Roman Urdu, Urdu script, and English business workflows.
 
-![Retail Marketplace Shopkeeper AI Interface Banner](assets/interface.png)
+![Pakistani Marketplace Shopkeeper AI Assistant Interface Banner](assets/interface.png)
 
 ---
 
@@ -10,7 +10,7 @@ A comprehensive, AI-powered store management and automation suite built for reta
 
 Retail merchants handle dozens of daily operational tasks: responding to customer inquiries on WhatsApp, managing supplier stock orders, calculating thin profit margins, managing customer credit (*Udhaar*), creating receipts, and tracking overall store health.
 
-**Retail Marketplace Shopkeeper AI System** unifies these critical shopkeeping functions into a fast, multi-interface web platform powered by Groq LLaMA 3.1 LLMs, LLaMA 3.2 Vision models, and Whisper Large v3 Turbo speech recognition.
+**Pakistani Marketplace Shopkeeper AI Assistant** unifies these critical shopkeeping functions into a fast, multi-interface web platform powered by Groq LLaMA 3.1 LLMs, LLaMA 3.2 Vision models, and Whisper Large v3 Turbo speech recognition.
 
 The system features complete offline fallback capabilities, ensuring that key store tools (Profit Calculator, Invoice Maker, Udhaar Ledger, and offline business reply templates) function reliably even without active cloud API connectivity.
 
@@ -92,7 +92,7 @@ The voice assistant architecture is engineered specifically for Urdu and Pakista
 ## Project Structure
 
 ```text
-retail-marketplace-shopkeeper-ai/
+pakistani-marketplace-shopkeeper-ai-assistant/
 ├── .env.example              # Template for environment configuration
 ├── .gitignore                # Production git exclusion rules
 ├── LICENSE                   # MIT Open Source License
@@ -132,8 +132,8 @@ retail-marketplace-shopkeeper-ai/
 
 ### Step 1: Clone Repository
 ```bash
-git clone https://github.com/ahmadkhanalm/retail-marketplace-shopkeeper-ai.git
-cd retail-marketplace-shopkeeper-ai
+git clone https://github.com/ahmadkhanalm/pakistani-marketplace-shopkeeper-ai-assistant.git
+cd pakistani-marketplace-shopkeeper-ai-assistant
 ```
 
 ### Step 2: Install Dependencies
